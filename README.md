@@ -2,6 +2,12 @@
 
 WattWise is a modular intelligent energy management platform designed to help users understand, monitor, and optimize electricity consumption.
 
+##  Live Demo
+
+**[Open WattWise Live](https://wattwise-frontend-xv1p.onrender.com)**
+
+> The live prototype is deployed on Render. The application currently uses simulated smart-meter/IoT data for demonstration and hackathon purposes.
+
 ## Problem
 
 Electricity consumption is often difficult for users to understand because raw energy data does not clearly show where, when, or why electricity is being used. This can lead to unnecessary consumption, higher electricity bills, and limited awareness of energy-saving opportunities.
