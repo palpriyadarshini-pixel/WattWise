@@ -4,7 +4,7 @@ export const datasetInfo = {
   roomsMonitored: 48,
   displayedRooms: 9,
   currency: "INR",
-  tariffPerKwh: 6.72,
+  tariffPerKwh: 2.64,
   updateInterval: "Simulated real-time",
 };
 export const roomData = [

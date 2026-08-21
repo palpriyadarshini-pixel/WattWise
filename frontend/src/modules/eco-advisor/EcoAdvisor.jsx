@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Brain, Lightbulb } from "lucide-react";
 import {
   recommendations as defaultRecommendations,
@@ -21,13 +21,86 @@ function EcoAdvisor({
   leaderboard = defaultLeaderboard,
 }) {
   const [applied, setApplied] = useState([]);
+  const [apiRecommendations, setApiRecommendations] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState(null);
 
-  const advisorRecommendations = recommendations.map((item) => ({
-    ...item,
-    detail: item.action,
-    impact: item.priority.includes("HIGH")
-      ? "High"
-      : "Medium",
+  useEffect(() => {
+  const fetchRecommendations = async () => {
+    try {
+      setLoading(true);
+      setApiError("");
+
+      const response = await fetch(
+        "http://localhost:5000/api/recommendations",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            consumption: 18.43,
+            acUsage: 1.82,
+            lightingUsage: 0.18,
+            applianceUsage: 1.14,
+          }),
+        }
+      );
+
+      if (!response.ok) {
+        throw new Error("Recommendation API failed");
+      }
+
+      const result = await response.json();
+
+      setApiRecommendations(result.recommendations || []);
+    } catch (error) {
+      console.error("EcoAdvisor API error:", error);
+
+      setApiError(
+        "Unable to connect to the recommendation engine. Using demo recommendations."
+  );
+
+  setApiRecommendations(null);
+  
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  fetchRecommendations();
+}, []);
+
+  const sourceRecommendations =
+  apiRecommendations ?? recommendations;
+
+const advisorRecommendations =
+  sourceRecommendations.map((item, index) => ({
+    id: item.id ?? `api-${index}`,
+    title:
+      item.title ??
+      item.category ??
+      "Energy Recommendation",
+    location:
+      item.location ??
+      "WattWise Energy System",
+    action:
+      item.action ??
+      item.recommendation ??
+      "Monitor and optimize energy consumption.",
+    saving: Number(item.saving ?? 0),
+    priority: String(
+      item.priority ?? "MEDIUM"
+    ).toUpperCase(),
+    detail:
+      item.action ??
+      item.recommendation ??
+      "Monitor and optimize energy consumption.",
+    impact:
+      String(item.priority ?? "medium").toUpperCase() ===
+      "HIGH"
+        ? "High"
+        : "Medium",
   }));
 
   const totalSavings = advisorRecommendations.reduce(
@@ -131,7 +204,7 @@ function EcoAdvisor({
 
           <span className="module-status">
             <span></span>
-            Engine Active
+            {loading ? "Analyzing..." : "Engine Active"}
           </span>
 
         </div>
@@ -168,6 +241,22 @@ function EcoAdvisor({
             </strong>
 
           </div>
+          {apiError && (
+  <div
+    style={{
+      marginTop: "10px",
+      padding: "10px 12px",
+      borderRadius: "8px",
+      background: "rgba(255, 82, 102, 0.08)",
+      border:
+        "1px solid rgba(255, 82, 102, 0.15)",
+      color: "#ff6b7a",
+      fontSize: "12px",
+    }}
+  >
+    {apiError}
+  </div>
+)}
 
 
           <div className="logic-step">

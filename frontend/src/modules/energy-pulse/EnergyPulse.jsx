@@ -1,7 +1,7 @@
 import {
   Zap,
 } from "lucide-react";
-
+import { useEffect, useState } from "react";
 import { roomData as defaultRoomData } from "../../data/energyData";
 
 function Metric({ title, value }) {
@@ -14,8 +14,50 @@ function Metric({ title, value }) {
 }
 
 function EnergyPulse({
-  data = defaultRoomData,
+  data: initialData = defaultRoomData,
 }) {
+  const [data, setData] = useState(initialData);
+  const [loading, setLoading] = useState(true);
+  const [apiError, setApiError] = useState(null);
+
+  useEffect(() => {
+    const fetchEnergyData = async () => {
+      try {
+        setLoading(true);
+        setApiError(null);
+
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/api/energy`
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to fetch energy data");
+        }
+
+        const result = await response.json();
+
+        if (result.success && Array.isArray(result.rooms)) {
+          setData(result.rooms);
+        } else {
+          throw new Error("Invalid energy data received");
+        }
+      } catch (error) {
+        console.error("EnergyPulse API error:", error);
+
+        setApiError(
+          "Unable to connect to the energy monitoring engine."
+        );
+
+        // Keep simulated frontend data as fallback
+        setData(initialData);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchEnergyData();
+  }, [initialData]);
+
   const currentPower = data.reduce(
     (sum, room) => sum + room.currentPower,
     0
@@ -77,9 +119,15 @@ function EnergyPulse({
         />
 
         <Metric
-          title="Sensor Status"
-          value="Online"
-        />
+  title="Sensor Status"
+  value={
+    loading
+      ? "Connecting..."
+      : apiError
+      ? "Offline"
+      : "Online"
+  }
+/>
 
       </div>
 
@@ -101,10 +149,31 @@ function EnergyPulse({
           </div>
 
           <span className="live-pill">
-            ● LIVE
+            ●{" "}
+            {loading
+              ? "CONNECTING"
+              : apiError
+              ? "OFFLINE"
+              : "LIVE"}
           </span>
 
         </div>
+
+        {apiError && (
+  <div
+    style={{
+      marginTop: "10px",
+      padding: "10px 12px",
+      borderRadius: "8px",
+      background: "rgba(255, 82, 102, 0.08)",
+      border: "1px solid rgba(255, 82, 102, 0.15)",
+      color: "#ff6b7a",
+      fontSize: "12px",
+    }}
+  >
+    {apiError}
+  </div>
+)}
 
 
         <div className="sensor-grid">

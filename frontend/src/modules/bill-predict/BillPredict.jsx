@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   CircleDollarSign,
   Lightbulb,
@@ -30,15 +30,59 @@ export default function BillPredict({
   tariff = 6.72,
 }) {
   const [savingTarget, setSavingTarget] = useState(10);
+  const [forecast, setForecast] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState(null);
 
-  const projectedIncrease =
-    ((projectedBill - previousBill) / previousBill) * 100;
+  useEffect(() => {
+  const predictBill = async () => {
+    try {
+      setLoading(true);
+      setApiError(null);
 
-  const estimatedSavings = Math.round(
-    projectedBill * (savingTarget / 100)
-  );
+      const response = await fetch(
+        `${import.meta.env.VITE_API_URL}/api/bill/predict`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            monthlyConsumption: currentUsage,
+            rate: tariff,
+          }),
+        }
+      );
 
-  const optimizedBill = projectedBill - estimatedSavings;
+      if (!response.ok) {
+        throw new Error("Failed to predict bill");
+      }
+
+      const result = await response.json();
+
+      setForecast(result);
+    } catch (error) {
+      console.error("BillPredict API error:", error);
+      setApiError("Unable to connect to the bill prediction engine.");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  predictBill();
+}, [currentUsage, tariff]);
+
+const finalProjectedBill =
+  forecast?.estimatedBill ?? projectedBill;
+
+const projectedIncrease =
+  ((finalProjectedBill - previousBill) / previousBill) * 100;
+  
+ const estimatedSavings = Math.round(
+  finalProjectedBill * (savingTarget / 100)
+);
+
+  const optimizedBill = finalProjectedBill - estimatedSavings;
 
   const tariffRate = currentBill / currentUsage;
 
@@ -76,7 +120,7 @@ export default function BillPredict({
 
         <Metric
           title="Projected Bill"
-          value={`₹${projectedBill.toLocaleString("en-IN")}`}
+          value={`₹${finalProjectedBill.toLocaleString("en-IN")}`}
         />
 
         <Metric
@@ -105,17 +149,31 @@ export default function BillPredict({
               Forecast based on current consumption trajectory
             </p>
           </div>
+          {apiError && (
+          <div
+            style={{
+              marginTop: "10px",
+              padding: "10px 12px",
+              borderRadius: "8px",
+              background: "rgba(255, 82, 102, 0.08)",
+              color: "#ff6b7a",
+              fontSize: "12px",
+            }}
+          >
+            {apiError}
+          </div>
+        )}
 
-          <span className="module-status">
+         <span className="module-status">
             <span></span>
-            Forecast Active
+            {loading ? "Calculating..." : "Forecast Active"}
           </span>
 
         </div>
 
 
         <div className="projection-number">
-          ₹{projectedBill.toLocaleString("en-IN")}
+          ₹{finalProjectedBill.toLocaleString("en-IN")}
         </div>
 
 
@@ -205,7 +263,7 @@ export default function BillPredict({
 
           <LogicStep
             title="Forecast bill"
-            value={`₹${projectedBill.toLocaleString("en-IN")}`}
+            value={`₹${finalProjectedBill.toLocaleString("en-IN")}`}
           />
 
           <LogicStep

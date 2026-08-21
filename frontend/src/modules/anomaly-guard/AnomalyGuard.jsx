@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 
 import {
   AlertTriangle,
@@ -31,6 +31,49 @@ function AnomalyGuard({
   data = anomalyData,
 }) {
   const [selectedAnomaly, setSelectedAnomaly] = useState(data[0]);
+  const [analysis, setAnalysis] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [apiError, setApiError] = useState(null);
+
+    useEffect(() => {
+    if (!selectedAnomaly) return;
+
+    const analyzeAnomaly = async () => {
+      try {
+        setLoading(true);
+        setApiError(null);
+
+        const response = await fetch(
+          `${import.meta.env.VITE_API_URL}/api/anomaly/detect`,
+          {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({
+              current: selectedAnomaly.current,
+              expected: selectedAnomaly.expected,
+            }),
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("Failed to analyze anomaly");
+        }
+
+        const result = await response.json();
+
+        setAnalysis(result);
+      } catch (error) {
+        console.error("AnomalyGuard API error:", error);
+        setApiError("Unable to connect to the detection engine.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    analyzeAnomaly();
+  }, [selectedAnomaly]);
 
   const highestRisk = Math.max(
     ...data.map((item) => item.score)
@@ -259,11 +302,25 @@ function AnomalyGuard({
 
             </div>
 
-            <span className="live-pill">
-              ● LIVE
+           <span className="live-pill">
+              ● {loading ? "ANALYZING" : "LIVE"}
             </span>
 
           </div>
+          {apiError && (
+  <div
+    style={{
+      marginTop: "10px",
+      padding: "10px 12px",
+      borderRadius: "8px",
+      background: "rgba(255, 82, 102, 0.08)",
+      color: "#ff6b7a",
+      fontSize: "12px",
+    }}
+  >
+    {apiError}
+  </div>
+)}
 
 
           {/* RISK SCORE */}
@@ -299,7 +356,7 @@ function AnomalyGuard({
                   color: "#ff6b7a",
                 }}
               >
-                {selectedAnomaly.score}
+                {analysis?.score ?? selectedAnomaly.score}
               </strong>
 
               <span
@@ -331,22 +388,22 @@ function AnomalyGuard({
 
             <Metric
               title="Current Load"
-              value={`${selectedAnomaly.current} kW`}
+             value={`${analysis?.current ?? selectedAnomaly.current} kW`}
             />
 
             <Metric
               title="Expected Load"
-              value={`${selectedAnomaly.expected} kW`}
+             value={`${analysis?.expected ?? selectedAnomaly.expected} kW`}
             />
 
             <Metric
               title="Deviation"
-              value={`+${selectedAnomaly.deviation}%`}
+              value={`+${analysis?.deviation ?? selectedAnomaly.deviation}%`}
             />
 
             <Metric
               title="Confidence"
-              value={`${selectedAnomaly.score}%`}
+              value={`${analysis?.score ?? selectedAnomaly.score}%`}
             />
 
           </div>
@@ -378,22 +435,22 @@ function AnomalyGuard({
 
             <LogicStep
               title="Current consumption"
-              value={`${selectedAnomaly.current} kW`}
+             value={`${analysis?.current ?? selectedAnomaly.current} kW`}
             />
 
             <LogicStep
               title="Expected baseline"
-              value={`${selectedAnomaly.expected} kW`}
+              value={`${analysis?.expected ?? selectedAnomaly.expected} kW`}
             />
 
             <LogicStep
               title="Baseline deviation"
-              value={`+${selectedAnomaly.deviation}%`}
+              value={`+${analysis?.deviation ?? selectedAnomaly.deviation}%`}
             />
 
             <LogicStep
               title="Anomaly confidence"
-              value={`${selectedAnomaly.score}%`}
+              value={`${analysis?.score ?? selectedAnomaly.score}%`}
             />
 
           </div>
